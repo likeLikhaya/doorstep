@@ -34,6 +34,21 @@ The feed reads from a small mock API at `/api/buildings`, which waits half a sec
 - The rating chart has a hidden table with the same numbers for screen readers.
 - A "Skip to content" link, 44px tap targets and visible focus outlines throughout.
 
+## Security headers
+
+Every response carries the headers from the OWASP secure headers list, set in `src/lib/security-headers.ts` and applied in `next.config.ts`:
+
+| Header                      | What it protects against                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `Content-Security-Policy`   | Injected scripts and content: only our own site and OpenStreetMap tiles are allowed |
+| `X-Frame-Options: DENY`     | Clickjacking, by refusing to load inside another site's frame                       |
+| `Strict-Transport-Security` | Downgrade attacks, by making browsers always use HTTPS                              |
+| `X-Content-Type-Options`    | Browsers treating a file as a script because they guessed its type                  |
+| `Referrer-Policy`           | Leaking full URLs to other sites                                                    |
+| `Permissions-Policy`        | Use of camera, microphone, location and payments, which the app never needs         |
+
+The tests for these headers were written before the code.
+
 ## Project structure
 
 ```
@@ -55,6 +70,7 @@ src/
     useDebouncedValue.ts     Delays the search text
   lib/
     buildings.ts             Pure helpers: average rating, filtering, sorting, formatting
+    security-headers.ts      Security headers and the Content Security Policy
     types.ts                 Shared TypeScript types
   data/buildings.ts          Mock data
 ```
@@ -87,13 +103,14 @@ GitHub Actions runs the same checks and a production build on every push and pul
 
 ## Tests
 
-16 tests across 5 files, written with Vitest and React Testing Library:
+23 tests across 6 files, written with Vitest and React Testing Library:
 
 - `lib/buildings.test.ts`: average rating, rating breakdown, search, area and rating filters, sorting without changing the original list.
 - `components/BuildingFeed.test.tsx`: loading then results, the empty state, the error state with a working **Try again**, and that the chosen area is sent to the API. `fetch` is mocked.
 - `components/ui/Modal.test.tsx`: focus moves in, Tab wraps around, Escape closes, focus returns to the trigger.
 - `components/ReviewForm.test.tsx`: errors are shown, linked and focused; a valid review is submitted.
 - `components/ui/RatingStars.test.tsx`: the screen reader label.
+- `lib/security-headers.test.ts`: each security header, the allowed sources in the Content Security Policy, no `eval` in production, and that the headers apply to every route.
 
 ## Deploy to Vercel (free)
 
